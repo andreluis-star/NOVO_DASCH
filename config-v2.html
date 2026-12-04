@@ -79,6 +79,10 @@ textarea{min-height:70px;resize:vertical;}
 .mv button{background:transparent;border:none;color:var(--muted);padding:7px 9px;font-weight:800;font-size:12px;}
 .mv button.on[data-v=carga]{background:var(--carga);color:#fff;} .mv button.on[data-v=descarga]{background:var(--descarga);color:#fff;} .mv button.on[data-v=carga_descarga]{background:var(--ambos);color:#fff;}
 .op select.urg{border-color:var(--vermelho);color:#ff9d9d;}
+.op .l1 .auto.parc{color:#ffd36b;}
+.btn-parc{background:rgba(244,194,13,.14);border:1px solid rgba(244,194,13,.55);color:#ffd36b;border-radius:7px;padding:4px 10px;font-weight:800;font-size:12px;cursor:pointer;}
+.btn-parc:hover{background:rgba(244,194,13,.28);}
+.btn-parc.undo{background:transparent;border-color:var(--line);color:var(--muted);}
 .empty{padding:28px;text-align:center;color:var(--muted);}
 .sum{display:flex;gap:10px;font-size:12.5px;font-weight:700;}
 .sum b{font-size:15px;}
@@ -343,15 +347,36 @@ function confIdx(){
   CONF.forEach(o=>{ const k=plateKey(o.placa); if(!k) return; const x=m[k]=m[k]||{s:[],e:[]}; (o.tipoExecucao==='SAIDA'?x.s:x.e).push(o); });
   return m;
 }
+// Baixa parcial: o veículo tem mais coletas/entregas. As conferências feitas até o
+// momento da baixa (parcialTs) deixam de contar — ele só conclui com uma conferência nova.
 function autoStatus(o, idx){
-  const c = idx[plateKey(o.placa)] || {s:[],e:[]};
+  const c0 = idx[plateKey(o.placa)] || {s:[],e:[]};
+  const pt = +o.parcialTs || 0;
+  const c = pt ? { s:c0.s.filter(x=>tsMs(x.timestamp)>pt), e:c0.e.filter(x=>tsMs(x.timestamp)>pt) } : c0;
   const temC=c.s.length>0, temD=c.e.length>0;
   const done = o.mov==='carga' ? temC : o.mov==='descarga' ? temD : (temC && temD);
   const docs=[...c.s,...c.e].sort((a,b)=>tsMs(a.timestamp)-tsMs(b.timestamp)); const last=docs[docs.length-1];
-  let txt = '';
+  let txt = '', parc = false;
   if(done) txt = `✔ concluído pela conferência${last?' às '+hhmm(tsMs(last.timestamp))+' ('+(last.conferenteNome||'')+')':''}`;
   else if(temC||temD) txt = temD ? '◐ descarga conferida · falta carga' : '◐ carga conferida · falta descarga';
-  return {done, txt};
+  else if(pt){ parc = true; txt = `◐ baixa parcial (${o.parcialN||1}ª às ${hhmm(pt)}) · aguardando a próxima conferência`; }
+  const temConf = c0.s.length + c0.e.length > 0;
+  return {done, txt, parc, temConf, pt};
+}
+function baixaParcial(o){
+  const c = confIdx()[plateKey(o.placa)] || {s:[],e:[]};
+  const docs = [...c.s, ...c.e]; if(!docs.length){ toast('Ainda não há conferência desse veículo hoje.'); return; }
+  const ult = Math.max(...docs.map(x=>tsMs(x.timestamp)||0));
+  if(!ult){ toast('Aguarde a conferência terminar de sincronizar e tente de novo.'); return; }
+  if(ult <= (+o.parcialTs||0)){ toast('A baixa parcial já está registrada. Aguardando a próxima conferência.'); return; }
+  o.parcialN = (+o.parcialN||0) + 1; o.parcialTs = ult;
+  if(o.status==='CONCLUÍDO') o.status = '';
+  salvarOps(); renderOps();
+  toast(`◐ Baixa parcial registrada (${o.parcialN}ª). ${plateKey(o.placa)} volta para "a fazer".`);
+}
+function desfazerParcial(o){
+  if(!confirm('Desfazer a baixa parcial de '+plateKey(o.placa)+'? As conferências já feitas voltam a contar.')) return;
+  delete o.parcialTs; delete o.parcialN; salvarOps(); renderOps();
 }
 function conferentesOpc(sel){
   const t = hojeISO(), dd=t.slice(8,10), out = [];
@@ -385,7 +410,9 @@ function renderOps(){
   box.innerHTML = rows.map(({o,a,done})=>`
     <div class="op c-${o.mov}${done?' done':''}" data-id="${esc(o.id)}">
       ${plateHTML(o.placa)}
-      <div class="l1"><span class="mot">🚚 ${esc(o.motorista||'sem motorista')}</span>${a.txt?`<span class="auto">${esc(a.txt)}</span>`:''}<button class="btn danger sm x" data-del="${esc(o.id)}" title="Tirar do painel">✕</button></div>
+      <div class="l1"><span class="mot">🚚 ${esc(o.motorista||'sem motorista')}</span>${a.txt?`<span class="auto${a.parc?' parc':''}">${esc(a.txt)}</span>`:''}${
+        a.temConf && a.done ? `<button class="btn-parc" data-parc="${esc(o.id)}" title="O veículo ainda tem coletas/entregas: volta para a fazer e só conclui na próxima conferência">◐ Baixa parcial</button>` : ''}${
+        a.pt ? `<button class="btn-parc undo" data-unparc="${esc(o.id)}" title="Desfazer a baixa parcial">↺ desfazer parcial</button>` : ''}<button class="btn danger sm x" data-del="${esc(o.id)}" title="Tirar do painel">✕</button></div>
       <div class="l2">
         <div class="mv">${['carga','descarga','carga_descarga'].map(v=>`<button data-v="${v}" class="${o.mov===v?'on':''}">${v==='carga_descarga'?'C + D':MOV_LBL[v]}</button>`).join('')}</div>
         <input type="text" data-f="operacao" value="${esc(o.operacao)}" placeholder="Operação (ex: ENTREGA MATTEL)" list="dlOps"/>
@@ -449,6 +476,8 @@ document.addEventListener('click', e=>{
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.add){ addPlaca(b.dataset.add); return; }
   if(b.dataset.del){ const o=findOp(b.dataset.del); if(o && confirm('Tirar '+o.placa+' do painel?')){ LISTA = LISTA.filter(x=>x.id!==o.id); salvarOps(); renderOps(); renderPick(); } return; }
+  if(b.dataset.parc){ const o=findOp(b.dataset.parc); if(o) baixaParcial(o); return; }
+  if(b.dataset.unparc){ const o=findOp(b.dataset.unparc); if(o) desfazerParcial(o); return; }
   if(b.dataset.v){ const row=b.closest('.op'); const o=findOp(row.dataset.id); if(o){ o.mov=b.dataset.v; salvarOps(); renderOps(); } return; }
 });
 $('segDia').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; P.filtro=b.dataset.f; [...$('segDia').children].forEach(x=>x.classList.toggle('on',x===b)); renderPick(); });

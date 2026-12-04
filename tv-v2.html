@@ -400,7 +400,9 @@ function opsDoDia(){
   return o.dia === hojeBR() ? (o.lista||[]) : [];
 }
 function avaliar(op, idx){
-  const c = idx[plateKey(op.placa)] || {saida:[],entrada:[]};
+  // baixa parcial (config-v2): conferências até parcialTs não contam — conclui só com uma nova
+  const c0 = idx[plateKey(op.placa)] || {saida:[],entrada:[]}, pt = +op.parcialTs || 0;
+  const c = pt ? { saida:c0.saida.filter(o=>tsMs(o.timestamp)>pt), entrada:c0.entrada.filter(o=>tsMs(o.timestamp)>pt) } : c0;
   const mov = op.mov || 'carga';
   const temC = c.saida.length>0, temD = c.entrada.length>0;
   const man = norm(op.status);
@@ -409,7 +411,8 @@ function avaliar(op, idx){
   else if(mov==='carga') done = temC;
   else if(mov==='descarga') done = temD;
   else { done = temC && temD; if(!done && temD) parcial='Falta carga'; else if(!done && temC) parcial='Falta descarga'; }
-  const docs = [...c.saida, ...c.entrada].sort((a,b)=>tsMs(a.timestamp)-tsMs(b.timestamp));
+  if(!done && !parcial && pt) parcial = (+op.parcialN>1 ? `Baixa parcial ${op.parcialN}×` : 'Baixa parcial');
+  const docs = [...c0.saida, ...c0.entrada].sort((a,b)=>tsMs(a.timestamp)-tsMs(b.timestamp));
   const last = docs[docs.length-1];
   const resp = op.conferente || (last && last.conferenteNome) || '';
   let st = 'A FAZER', cls = 'st-aguard';

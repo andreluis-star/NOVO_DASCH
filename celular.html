@@ -110,14 +110,16 @@ const LS_EU = 'dasch_cel_eu', LS_CFG = 'dasch_config_v1';
 let OPS = { dia:'', lista:[] }, CONF = [], confOk = null, filtro = 'todos', busca = '', eu = localStorage.getItem(LS_EU) || '';
 
 function avaliar(op, idx){
-  const c = idx[plateKey(op.placa)] || {s:[],e:[]};
+  const c0 = idx[plateKey(op.placa)] || {s:[],e:[]}, pt = +op.parcialTs || 0;   // baixa parcial
+  const c = pt ? { s:c0.s.filter(o=>tsMs(o.timestamp)>pt), e:c0.e.filter(o=>tsMs(o.timestamp)>pt) } : c0;
   const mov = op.mov || 'carga', temC = c.s.length>0, temD = c.e.length>0, man = norm(op.status);
   let done = false, parcial = '';
   if(man.startsWith('CONCLU')) done = true;
   else if(mov==='carga') done = temC;
   else if(mov==='descarga') done = temD;
   else { done = temC && temD; if(!done && temD) parcial='Falta carga'; else if(!done && temC) parcial='Falta descarga'; }
-  const docs = [...c.s, ...c.e].sort((a,b)=>tsMs(a.timestamp)-tsMs(b.timestamp)); const last = docs[docs.length-1];
+  if(!done && !parcial && pt) parcial = (+op.parcialN>1 ? 'Baixa parcial '+op.parcialN+'×' : 'Baixa parcial');
+  const docs = [...c0.s, ...c0.e].sort((a,b)=>tsMs(a.timestamp)-tsMs(b.timestamp)); const last = docs[docs.length-1];
   let st='A fazer', cls='st-aguard';
   if(man.includes('URGEN')){ st='Urgência'; cls='st-urg'; }
   else if(man.includes('AGENTE')){ st='Agentes'; cls='st-agentes'; }
