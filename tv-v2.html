@@ -179,6 +179,31 @@ html,body{margin:0;height:100%;background:#000;color:var(--txt);font-family:Inte
 .pal-bar .trk div{height:100%;border-radius:.8vh;transition:width .8s;}
 .pal-bar b{font-family:'Barlow Condensed',sans-serif;font-size:4.4vh;font-weight:800;min-width:6vw;}
 .warn-src{color:#ffb4b4;font-size:1.7vh;margin-top:.4vh;}
+
+/* =========================================================
+   VEÍCULOS DO DIA — resumido por evento (Programação)
+   ========================================================= */
+#s-veic{gap:1vh;}
+.vd-head{flex:0 0 auto;display:flex;align-items:center;gap:1.2vw;flex-wrap:wrap;}
+.vd-head .pill-big b{font-size:3.6vh;}
+.vd-leg{display:flex;gap:1.2vw;font-size:1.7vh;color:var(--muted);font-weight:700;text-transform:uppercase;margin-left:auto;}
+.vd-leg i{display:inline-block;width:1.5vh;height:1.5vh;border-radius:.3vh;margin-right:.4vw;vertical-align:-.2vh;}
+#vdBody{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(var(--u)*.8);overflow:hidden;--u:1.6vh;}
+.vg{background:var(--card);border:1px solid var(--line);border-top:calc(var(--u)*.35) solid var(--gc);border-radius:calc(var(--u)*.8);padding:calc(var(--u)*.5) calc(var(--u)*.7) calc(var(--u)*.7);flex:0 0 auto;}
+.vg h4{margin:0 0 calc(var(--u)*.5);color:var(--gc);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:calc(var(--u)*1.7);text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:calc(var(--u)*.5);line-height:1.1;}
+.vg h4 b{background:var(--gc);color:#0b1426;border-radius:calc(var(--u)*.8);padding:0 calc(var(--u)*.6);font-size:.85em;}
+.vg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*17),1fr));gap:calc(var(--u)*.5);}
+.vm{--sc:#b9c2d0;background:#fff;color:#0d1424;border-radius:calc(var(--u)*.5);border-left:calc(var(--u)*.45) solid var(--sc);padding:calc(var(--u)*.35) calc(var(--u)*.5) calc(var(--u)*.3);display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.2) calc(var(--u)*.5);align-items:center;min-width:0;}
+.vm.s-exe{--sc:#e2a400;} .vm.s-rota{--sc:#2a6fdb;} .vm.s-ok{--sc:#1f9d55;background:#eafaf0;} .vm.s-z{--sc:#7d8597;opacity:.8;}
+.vm .vp{background:#111;color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:calc(var(--u)*1.75);line-height:1.15;border-radius:calc(var(--u)*.3);padding:0 calc(var(--u)*.45);letter-spacing:.08em;grid-row:span 2;white-space:nowrap;}
+.vm.s-z .vp{background:#5c6478;}
+.vm .vi{min-width:0;line-height:1.15;}
+.vm .vi b{display:block;font-size:calc(var(--u)*.95);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vm .vi i{font-style:normal;}
+.vm .vi span{display:flex;gap:calc(var(--u)*.35);flex-wrap:wrap;font-size:calc(var(--u)*.85);font-weight:800;}
+.vm .vi .c{color:#2a6fdb;} .vm .vi .s{color:#E8611A;} .vm .vi .o{color:#6b7488;} .vm .vi .a{color:#d23b3b;}
+.vm .vb{grid-column:1/-1;height:calc(var(--u)*.22);background:#e6e9f0;border-radius:2px;overflow:hidden;}
+.vm .vb i{display:block;height:100%;background:#1f9d55;}
 </style>
 </head>
 <body>
@@ -274,6 +299,18 @@ html,body{margin:0;height:100%;background:#000;color:var(--txt);font-family:Inte
       </div>
     </section>
 
+    <!-- VEÍCULOS DO DIA (Programação · resumido por evento) -->
+    <section class="screen" id="s-veic">
+      <div class="vd-head">
+        <div class="pill-big"><b id="vdTot">0</b><span>veículos</span></div>
+        <div class="pill-big ok"><b id="vdOk">0</b><span>concluídos</span></div>
+        <div class="pill-big pend"><b id="vdExe">0</b><span>em execução / rota</span></div>
+        <div class="pill-big"><b id="vdAg" style="color:#cfd6e4">0</b><span>aguardando</span></div>
+        <div class="vd-leg"><span><i style="background:#b9c2d0"></i>Aguardando</span><span><i style="background:#e2a400"></i>Em execução</span><span><i style="background:#2a6fdb"></i>Em rota</span><span><i style="background:#1f9d55"></i>Concluído</span></div>
+      </div>
+      <div id="vdBody"></div>
+    </section>
+
     <div class="progress" id="prog"></div>
   </div>
 
@@ -301,12 +338,13 @@ const SCREENS = [
   {k:'equipe', el:'s-equipe', t:'Equipe do dia',                s:'Interna e terceirizada'},
   {k:'proib',  el:'s-proib',  t:'Atenção',                      s:'Regras da operação'},
   {k:'conf',   el:'s-conf',   t:'Conferências do dia',  s:'Operações finalizadas por conferente'},
-  {k:'pal',    el:'s-pal',    t:'Paletes do dia',               s:'Entradas e saídas de paletes'}
+  {k:'pal',    el:'s-pal',    t:'Paletes do dia',               s:'Entradas e saídas de paletes'},
+  {k:'veic',   el:'s-veic',   t:'Veículos do dia',              s:'Programação de hoje · resumido por evento'}
 ];
 const V2_DEF = {
-  dur:{ops:30,resumo:12,equipe:15,proib:12,conf:12,pal:12},
-  zoom:{ops:100,resumo:100,equipe:100,proib:100,conf:100,pal:100},
-  on:{ops:true,resumo:true,equipe:true,proib:true,conf:true,pal:true},
+  dur:{ops:30,resumo:12,equipe:15,proib:12,conf:12,pal:12,veic:20},
+  zoom:{ops:100,resumo:100,equipe:100,proib:100,conf:100,pal:100,veic:100},
+  on:{ops:true,resumo:true,equipe:true,proib:true,conf:true,pal:true,veic:true},
   intercalar:true, porPagina:0
 };
 function defCfg(){ return {
@@ -631,6 +669,174 @@ function renderPal(){
 }
 
 /* =====================================================================
+   VEÍCULOS DO DIA — lê a aba de hoje da planilha de Programação
+   (mesma regra do PROGRAMACAO-ALINHAMENTO, painel "Resumido por evento"):
+   • linha executada = hora na coluna K, Status (T) "OK" ou NF conferida
+     hoje na Conferência Geral (coleta = ENTRADA · saída = SAÍDA) na mesma placa
+   • "em rota" = Status (T) "em rota"
+   • ⚠ alertas = contagem publicada pelo PROGRAMACAO-ALINHAMENTO
+     (dasch_config/veiculos_dia) — aparece quando o painel foi aberto hoje
+===================================================================== */
+const PROG_SHEET_PADRAO = '1R94r4llhbqlzYVGK8YqsyEIJn9bAkBsn6V3NCBl7MDM';
+const PG = { sheetId:'', vehicles:[], ok:null, dia:'', at:0, alertas:null, busy:false };
+const normL = s => String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+function pgPlates(s){
+  const t = String(s||'').toUpperCase().replace(/[-\s]/g,' ');
+  const out = []; const re = /\b([A-Z]{3})\s?(\d[A-Z0-9]\d{2})\b/g; let m;
+  while((m = re.exec(t))) out.push(m[1]+m[2]);
+  return [...new Set(out)];
+}
+function pgNfKeys(nf, di){
+  const keys = []; let s = String(nf||'').toUpperCase();
+  s = s.replace(/CT-?E\s*[:Nº°O.]*\s*\d+/g,' ');
+  s = s.replace(/\d{2}\s*BR\s*\d{6,}[-\s]?\d?/g, m => { keys.push('DI'+m.replace(/\D/g,'')); return ' '; });
+  (s.match(/\d[\d.\-]*/g)||[]).forEach(t => { const d = t.replace(/\D/g,'').replace(/^0+/,''); if(d.length>=3) keys.push(d); });
+  if(!keys.length && di) (String(di).toUpperCase().match(/\d{2}\s*BR\s*\d{6,}[-\s]?\d?/g)||[]).forEach(m => keys.push('DI'+m.replace(/\D/g,'')));
+  return [...new Set(keys)];
+}
+function pgTipo(op){
+  const s = normL(op);
+  if(/^colet/.test(s)) return 'COLETA';
+  if(/^(embarque|embaque|embarq)/.test(s)) return 'EMBARQUE';
+  if(/^entreg/.test(s)) return 'ENTREGA';
+  if(/^devol/.test(s)) return 'DEVOLUCAO';
+  if(/^transf/.test(s)) return 'TRANSFERENCIA';
+  return 'OUTRO';
+}
+const pgSaida = r => r.tipo==='EMBARQUE' || r.tipo==='ENTREGA' || r.tipo==='DEVOLUCAO';
+const pgColeta = r => r.tipo==='COLETA';
+const pgVeicHeader = a => /(\d[\d.]*\s*kg|carreta|truck|toco|vuc|bitruck|fiorino|van\b|3\/4|utilit)/i.test(a);
+function pgSt(s){ const t = normL(s); if(!t) return ''; if(/^ok\b/.test(t)) return 'ok'; if(/em defini/.test(t)) return 'def'; if(/em rota/.test(t)) return 'rota'; return 'outro'; }
+
+function pgCsv(t){
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<t.length;i++){ const ch=t[i];
+    if(q){ if(ch==='"'){ if(t[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=ch; }
+    else if(ch==='"') q=true; else if(ch===','){ row.push(cur); cur=''; }
+    else if(ch==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; } else if(ch!=='\r') cur+=ch; }
+  if(cur || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+async function pgTabGid(dia){
+  const t = await (await fetch('https://docs.google.com/spreadsheets/d/'+PG.sheetId+'/htmlview?_t='+Date.now(), {cache:'no-store'})).text();
+  const re = /name:\s*"((?:[^"\\]|\\.)*)"[^}]*?gid:\s*"(\d+)"/g; let m;
+  while((m = re.exec(t))){
+    const name = m[1].replace(/\\\//g,'/').replace(/\\x([0-9a-f]{2})/gi,(_,x)=>String.fromCharCode(parseInt(x,16))).trim();
+    const d = name.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+    if(d && pad(d[1])+'/'+pad(d[2])+'/'+(d[3] ? (d[3].length===2?'20'+d[3]:d[3]) : new Date().getFullYear()) === dia) return m[2];
+  }
+  return null;
+}
+function pgParse(linhas){
+  const veh = {}; let titulo = '';
+  linhas.forEach((c, n) => {
+    const g = i => String(c[i]||'').trim();
+    const op = g(0);
+    if(!op && !g(2)) return;
+    if(/^coleta\/entrega\/processo/i.test(op)) return;
+    const pl = pgPlates(g(2));
+    if(!pl.length){
+      if(op && !g(12) && !g(7) && !/^ve[ií]culos?\s*-\s*motoristas/i.test(op) && !/^planilha com/i.test(op)) titulo = op;
+      return;
+    }
+    const r = { i:n, op, tipo:pgTipo(op), motorista:g(1), placas:pl, placa:pl[0], dest:g(7), finalizou:g(10), nf:g(12), di:g(13), status:g(19) };
+    const V = veh[r.placa] = veh[r.placa] || { placa:r.placa, placas:pl, motorista:r.motorista, tipoVeiculo:'', turno:titulo, rows:[], ordem:Object.keys(veh).length };
+    if(r.motorista && !V.motorista) V.motorista = r.motorista;
+    if(r.tipo==='OUTRO' && pgVeicHeader(op) && !r.nf && !r.dest){ V.tipoVeiculo = op; return; }
+    if(r.tipo==='OUTRO'){ if(/manuten/i.test(op)) V.obs = op; return; }
+    r.keys = pgNfKeys(r.nf, r.di);
+    r.exec = !!r.finalizou && r.finalizou !== '-';
+    r.st = pgSt(r.status);
+    V.rows.push(r);
+  });
+  return Object.values(veh).filter(v => v.rows.length || v.tipoVeiculo || v.obs).sort((a,b)=>a.ordem-b.ordem);
+}
+async function loadProgramacao(){
+  if(DEMO || PG.busy) return;
+  PG.busy = true;
+  const dia = hojeBR();
+  try{
+    if(!PG.sheetId || PG.dia !== dia){
+      PG.sheetId = PROG_SHEET_PADRAO;
+      try{ if(fs1 && authedAs){ const a = await fs1.collection('config').doc('app').get(); if(a.exists && a.data().sheetId) PG.sheetId = a.data().sheetId; } }catch(e){ console.warn('config/app', e.message); }
+    }
+    const gid = await pgTabGid(dia);
+    if(gid == null){ PG.vehicles = []; PG.ok = 'semaba'; }
+    else{
+      const r = await fetch('https://docs.google.com/spreadsheets/d/'+PG.sheetId+'/export?format=csv&gid='+gid+'&_t='+Date.now(), {cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      PG.vehicles = pgParse(pgCsv(await r.text()).slice(1));
+      PG.ok = true;
+    }
+    PG.dia = dia; PG.at = Date.now();
+  }catch(e){ console.warn('Programação', e); if(PG.ok !== true) PG.ok = false; }
+  finally{ PG.busy = false; }
+  if(current()==='veic') refresh();
+}
+
+function veicAnalise(){
+  // índice NF -> conferências de hoje
+  const idx = {};
+  D.confOps.forEach(o => (o.nfs||[]).forEach(n => pgNfKeys(n.nf, n.di).forEach(k => (idx[k] = idx[k] || []).push(o))));
+  const exec = r => {
+    if(r.exec || r.st==='ok') return {ok:true};
+    const tipo = pgColeta(r) ? 'ENTRADA' : 'SAIDA';
+    const hit = r.keys.some(k => (idx[k]||[]).some(o => o.tipoExecucao===tipo && pgPlates(o.placa).some(p => r.placas.includes(p))));
+    if(hit) return {ok:true};
+    return {ok:false, rota: r.st==='rota'};
+  };
+  const al = (PG.alertas && PG.alertas.dia===hojeBR() && PG.alertas.alertas) || {};
+  return PG.vehicles.map(v => {
+    const ex = v.rows.map(exec);
+    const c = v.rows.filter(pgColeta).length, s = v.rows.filter(pgSaida).length;
+    const x = { v, total:v.rows.length, feitos:ex.filter(e=>e.ok).length, rota:ex.filter(e=>e.rota).length, c, s, o:v.rows.length-c-s, alertas:+al[v.placa]||0 };
+    x.ev = c && s ? 'ce' : c ? 'col' : s ? 'sai' : v.rows.length ? 'out' : v.obs ? 'man' : 'sem';
+    x.cls = !x.total ? 's-z' : x.feitos===x.total ? 's-ok' : x.rota ? 's-rota' : x.feitos ? 's-exe' : 's-ag';
+    return x;
+  });
+}
+const VD_GRUPOS = [
+  ['ce',  '🔄 Coletas e entregas',      '#a58cff'],
+  ['col', '📥 Só coletas',              '#58b0ff'],
+  ['sai', '📤 Só entregas / embarques', '#ff9c4a'],
+  ['out', '🚛 Transferência / outros',  '#b7c2d8'],
+  ['man', '🔧 Manutenção',              '#ff6b6b'],
+  ['sem', '⏸ Sem cargas',               '#94a3c0']
+];
+function renderVeic(){
+  const body = $('vdBody');
+  if(!DEMO && (!PG.at || PG.dia !== hojeBR()) && !PG.busy) loadProgramacao();
+  const L = veicAnalise();
+  $('vdTot').textContent = L.length;
+  $('vdOk').textContent = L.filter(x=>x.cls==='s-ok').length;
+  $('vdExe').textContent = L.filter(x=>x.cls==='s-exe'||x.cls==='s-rota').length;
+  $('vdAg').textContent = L.filter(x=>x.cls==='s-ag').length;
+  if(!L.length){
+    const msg = PG.ok===null || PG.busy ? 'Lendo a planilha de Programação…' : PG.ok==='semaba' ? 'Não encontrei a aba de hoje ('+hojeBR()+') na planilha de Programação.' : PG.ok===false ? '⚠ Não consegui ler a planilha de Programação.' : 'Nenhum veículo na aba de hoje.';
+    body.innerHTML = `<div class="empty">${esc(msg)}</div>`; return;
+  }
+  const g = {}; L.forEach(x => (g[x.ev] = g[x.ev] || []).push(x));
+  body.innerHTML = VD_GRUPOS.filter(([k])=>g[k]).map(([k,l,cor]) =>
+    `<div class="vg" style="--gc:${cor}"><h4>${l} <b>${g[k].length}</b></h4><div class="vg-grid">${g[k].map(x=>{
+      const nome = String(x.v.motorista||'').replace(/^px\s*-\s*/i,'').split(' ')[0];
+      const pct = x.total ? Math.round(x.feitos*100/x.total) : 0;
+      return `<div class="vm ${x.cls}"><div class="vp">${esc(x.v.placa)}</div><div class="vi"><b>${esc(nome||'—')}</b><span>`+
+        (x.c?`<i class="c">${x.c} col</i>`:'')+(x.s?`<i class="s">${x.s} saí</i>`:'')+(x.o?`<i class="o">${x.o} out</i>`:'')+
+        (x.alertas?`<i class="a">⚠${x.alertas}</i>`:'')+(x.total?`<i class="o">${x.feitos}/${x.total}</i>`:'')+
+        `</span></div>${x.total?`<div class="vb"><i style="width:${pct}%"></i></div>`:''}</div>`;
+    }).join('')}</div></div>`).join('');
+  fitVeic();
+}
+function fitVeic(){
+  // tudo na mesma tela: aumenta/diminui a escala até caber
+  const body = $('vdBody'); const vh = window.innerHeight/100;
+  requestAnimationFrame(()=>{
+    let u = 3.2*vh; body.style.setProperty('--u', u+'px');
+    for(let i=0; i<60 && body.scrollHeight > body.clientHeight + 1 && u > 6; i++){ u *= 0.95; body.style.setProperty('--u', u+'px'); }
+  });
+}
+
+/* =====================================================================
    ROTAÇÃO DAS TELAS
 ===================================================================== */
 let seq = [], seqPos = -1, rotT = null, progT = null;
@@ -672,7 +878,7 @@ function current(){ return seq[seqPos]; }
 function renderScreen(k){
   try{
     if(k==='ops') renderOps(); else if(k==='resumo') renderResumo(); else if(k==='equipe') renderEquipe();
-    else if(k==='conf') renderConf(); else if(k==='pal') renderPal();
+    else if(k==='conf') renderConf(); else if(k==='pal') renderPal(); else if(k==='veic') renderVeic();
   }catch(e){ console.error('render', k, e); }
 }
 let rT = null;
@@ -719,6 +925,8 @@ function initFirebase(){
     window.__moDb = db; subscribeExt();
   }catch(e){ console.error(e); D.ext.ok=false; }
   setInterval(()=>{ subscribeOps(); subscribeExt(); if(window.__absDb) subscribeAbsMes(window.__absDb); }, 60000);
+  setInterval(loadProgramacao, 120000);   // planilha de Programação a cada 2 min
+  setTimeout(()=>{ if(!PG.at) loadProgramacao(); }, 8000);   // se o login atrasar, lê com a planilha padrão
 }
 let absMesRef=null, absYm='';
 function subscribeAbsMes(db){
@@ -744,6 +952,10 @@ function login(){
       if(CFG.sys1Email && CFG.sys1Email!==authedAs) login();
     }, e=>console.warn('config', e.message));
     opsDia=''; subscribeOps();
+    fs1.collection('dasch_config').doc('veiculos_dia').onSnapshot(doc=>{
+      PG.alertas = doc.exists ? doc.data() : null; if(current()==='veic') refresh();
+    }, e=>console.warn('veiculos_dia', e.message));
+    loadProgramacao();
   }).catch(e=>{ console.error('login conferência', e.message); D.confOk=false; refresh(); });
 }
 function subscribeOps(){
@@ -800,8 +1012,27 @@ function demo(){
   D.ext.ok = true;
   CFG.safetyDate = '2026-09-01';
   CFG.ticker = 'Atenção: inventário do pátio às 16h · Use sempre o EPI · Bom trabalho a todos!';
+  const mkV = (placa,mot,c,s,o,feitos,rota,obs) => { const rows=[];
+    for(let i=0;i<c;i++) rows.push({tipo:'COLETA',placas:[placa],keys:[],exec:i<feitos,st:''});
+    for(let i=0;i<s;i++) rows.push({tipo:'ENTREGA',placas:[placa],keys:[],exec:c+i<feitos,st:(c+i>=feitos&&rota)?'rota':''});
+    for(let i=0;i<o;i++) rows.push({tipo:'TRANSFERENCIA',placas:[placa],keys:[],exec:false,st:''});
+    return {placa,placas:[placa],motorista:mot,rows,obs}; };
+  PG.vehicles = [
+    mkV('LZU3997','ORELHA',5,2,0,1), mkV('MLM9642','DARLILSON',1,6,0,2), mkV('MKG1B33','RAFAEL',4,4,0,5), mkV('LXV8E52','LEONARDO',7,1,0,2),
+    mkV('EPP6H50','BRUNO',7,2,0,4), mkV('MLU0J08','JAIR',15,1,0,0), mkV('HWP5C65','LUIZ',6,2,0,2), mkV('HBN8A85','WILSON',7,4,0,6),
+    mkV('FVE9D27','LUIZ',1,4,0,0), mkV('RYY7F89','BETO',1,3,0,3), mkV('AJG9F39','JOSÉ',1,1,0,0), mkV('MLM2A19','KEVYN',1,1,0,0),
+    mkV('ATS7I17','KAUA',2,2,0,0), mkV('EUL1H92','GEAN',8,8,0,16),
+    mkV('OKG5I79','JAZIEL',2,0,0,0), mkV('MIY6C60','ROBSON',1,0,0,0), mkV('GXH8043','JAIR',1,0,0,0), mkV('NPJ4E43','ROBSON',5,0,0,0),
+    mkV('AMK8187','JORGE',1,0,0,0), mkV('MHE4F32','VICTOR',1,0,0,0), mkV('UMN0B50','ALVACI',1,0,0,0), mkV('MHY9E86','GUILHERME',1,0,0,0),
+    mkV('AJQ3G51','RICARDO',0,56,0,50), mkV('QSU6I78','RENATO',0,1,1,0), mkV('FRP3J31','ISAIAS',0,3,0,0), mkV('QHC7F95','CARLÃO',0,3,0,0,true),
+    mkV('QIY4838','ITAUAN',0,13,0,0), mkV('QIG7J89','NILTON',0,1,0,0), mkV('QJQ6I21','EVISON',0,1,0,0), mkV('TQE5A37','MATHEUS',0,1,0,0),
+    mkV('AVE7G05','WILLIAN',0,1,0,0), mkV('MMD0F86','LUIZ',0,2,0,1), mkV('QDZ7H70','MAIKI',0,1,0,0),
+    mkV('MLX8C23','',0,0,0,0,false,'MANUTENÇÃO'), mkV('EWJ9881','',0,0,0,0,false,'MANUTENÇÃO'), mkV('APH4G43','???',0,0,0,0,false,'MANUTENÇÃO')
+  ];
+  PG.ok = true; PG.dia = hojeBR(); PG.at = Date.now();
+  PG.alertas = {dia:hojeBR(), alertas:{MLM9642:4,LXV8E52:1,EPP6H50:1,HWP5C65:1,HBN8A85:4,FVE9D27:1,RYY7F89:1,AJQ3G51:1,QIY4838:9,QJQ6I21:1,MMD0F86:1,QDZ7H70:1}};
   const only = new URLSearchParams(location.search).get('tela');
-  if(only){ CFG.v2.on = {ops:false,resumo:false,equipe:false,proib:false,conf:false,pal:false}; CFG.v2.on[only]=true; CFG.v2.intercalar=false; CFG.v2.dur[only]=9999; }
+  if(only){ CFG.v2.on = {ops:false,resumo:false,equipe:false,proib:false,conf:false,pal:false,veic:false}; CFG.v2.on[only]=true; CFG.v2.intercalar=false; CFG.v2.dur[only]=9999; }
 }
 
 /* ---------------- início ---------------- */
